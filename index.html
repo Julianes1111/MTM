@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matrix Math — Tablas de Multiplicar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* =============================================
+       APP CONTAINER
+    ============================================= */
+    #matrix-app {
+      background: #000;
+      color: #00ff41;
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      min-height: 600px;
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid #00ff4133;
+    }
+
+    /* =============================================
+       MATRIX RAIN CANVAS
+    ============================================= */
+    canvas#rain {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      opacity: 0.18;
+    }
+
+    /* =============================================
+       CONTENT LAYER (above canvas)
+    ============================================= */
+    .content {
+      position: relative;
+      z-index: 1;
+      padding: 16px;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    .header {
+      text-align: center;
+      padding: 12px 0 8px;
+      border-bottom: 1px solid #00ff4133;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      color: #00ff41;
+      text-shadow: 0 0 10px #00ff41, 0 0 20px #00ff41;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .header p {
+      font-size: 11px;
+      color: #00ff4188;
+      margin-top: 4px;
+      letter-spacing: 2px;
+    }
+
+    /* =============================================
+       TABS
+    ============================================= */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin: 12px 0;
+      background: #001100;
+      border: 1px solid #00ff4133;
+      border-radius: 6px;
+      padding: 4px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 4px;
+      background: transparent;
+      border: none;
+      color: #00ff4188;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .tab-btn.active {
+      background: #00ff4122;
+      color: #00ff41;
+      box-shadow: 0 0 8px #00ff4155, inset 0 0 8px #00ff4111;
+      border: 1px solid #00ff4144;
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: #00ff410a;
+      color: #00ff41cc;
+    }
+
+    /* =============================================
+       PANELS
+    ============================================= */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* =============================================
+       LEARN MODE — Number selector buttons
+    ============================================= */
+    .table-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      justify-content: center;
+    }
+
+    .num-btn {
+      width: 38px; height: 38px;
+      background: #001100;
+      border: 1px solid #00ff4144;
+      color: #00ff41;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .num-btn:hover, .num-btn.active {
+      background: #00ff4122;
+      border-color: #00ff41;
+      box-shadow: 0 0 10px #00ff4166;
+      color: #fff;
+    }
+
+    /* LEARN MODE — Table grid rows */
+    .table-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .table-row {
+      background: #001100;
+      border: 1px solid #00ff4122;
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s;
+      animation: rowAppear 0.3s ease forwards;
+      opacity: 0;
+    }
+
+    .table-row:hover {
+      border-color: #00ff4155;
+      background: #00ff410a;
+    }
+
+    .table-row .result {
+      color: #7fff7f;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    @keyframes rowAppear {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* =============================================
+       PRACTICE MODE
+    ============================================= */
+    .question-box {
+      background: #001100;
+      border: 1px solid #00ff4144;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 12px;
+      box-shadow: 0 0 20px #00ff4111;
+    }
+
+    .question-text {
+      font-size: 28px;
+      color: #00ff41;
+      text-shadow: 0 0 10px #00ff41;
+      letter-spacing: 4px;
+      margin-bottom: 12px;
+    }
+
+    .answer-input {
+      background: #000;
+      border: 1px solid #00ff4166;
+      color: #00ff41;
+      font-family: inherit;
+      font-size: 22px;
+      text-align: center;
+      width: 120px;
+      padding: 8px;
+      border-radius: 4px;
+      outline: none;
+      letter-spacing: 2px;
+      transition: all 0.2s;
+    }
+
+    .answer-input:focus {
+      border-color: #00ff41;
+      box-shadow: 0 0 10px #00ff4155;
+    }
+
+    /* Feedback message */
+    .feedback {
+      min-height: 32px;
+      text-align: center;
+      font-size: 14px;
+      letter-spacing: 2px;
+      margin: 8px 0;
+      transition: all 0.3s;
+    }
+
+    .feedback.correct { color: #00ff41; text-shadow: 0 0 8px #00ff41; }
+    .feedback.wrong   { color: #ff3333; text-shadow: 0 0 8px #ff3333; }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-pill {
+      flex: 1;
+      background: #001100;
+      border: 1px solid #00ff4133;
+      border-radius: 4px;
+      padding: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: #00ff4188;
+    }
+
+    .stat-pill span {
+      display: block;
+      font-size: 18px;
+      color: #00ff41;
+      font-weight: bold;
+    }
+
+    /* =============================================
+       SHARED ACTION BUTTONS
+    ============================================= */
+    .action-btn {
+      background: #001100;
+      border: 1px solid #00ff4166;
+      color: #00ff41;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 2px;
+      padding: 10px 20px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .action-btn:hover {
+      background: #00ff4122;
+      border-color: #00ff41;
+      box-shadow: 0 0 12px #00ff4155;
+    }
+
+    .action-btn.danger {
+      border-color: #ff333344;
+      color: #ff3333;
+    }
+
+    .action-btn.danger:hover {
+      background: #ff000011;
+      border-color: #ff3333;
+      box-shadow: 0 0 12px #ff333355;
+      color: #ff6666;
+    }
+
+    /* =============================================
+       PROGRESS BAR
+    ============================================= */
+    .progress-wrap { margin: 8px 0; }
+
+    .progress-label {
+      font-size: 10px;
+      color: #00ff4166;
+      letter-spacing: 2px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .progress-bar {
+      background: #001100;
+      border: 1px solid #00ff4122;
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #00ff41;
+      box-shadow: 0 0 4px #00ff41;
+      transition: width 0.5s ease;
+    }
+
+    /* =============================================
+       GAME MODE — Timer
+    ============================================= */
+    .timer-bar-wrap {
+      background: #001100;
+      border: 1px solid #00ff4133;
+      border-radius: 4px;
+      height: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #00ff41, #7fff7f);
+      transition: width 1s linear;
+      box-shadow: 0 0 6px #00ff41;
+    }
+
+    .timer-bar.warning { background: linear-gradient(90deg, #ffcc00, #ff8800); box-shadow: 0 0 6px #ffcc00; }
+    .timer-bar.danger  { background: linear-gradient(90deg, #ff3333, #ff0000); box-shadow: 0 0 6px #ff3333; }
+
+    .timer-num {
+      text-align: center;
+      font-size: 32px;
+      color: #00ff41;
+      text-shadow: 0 0 12px #00ff41;
+      letter-spacing: 4px;
+      margin-bottom: 4px;
+    }
+
+    .difficulty-badge {
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: #00ff4177;
+      margin-bottom: 10px;
+    }
+
+    .score-big {
+      font-size: 40px;
+      color: #7fff7f;
+      text-shadow: 0 0 20px #00ff41;
+      letter-spacing: 6px;
+      text-align: center;
+    }
+
+    /* GAME MODE — Difficulty selector */
+    #difficulty-selector {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .diff-btn {
+      flex: 1;
+      padding: 8px;
+      background: #001100;
+      border: 1px solid #00ff4133;
+      color: #00ff4188;
+      font-family: inherit;
+      font-size: 10px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .diff-btn.active {
+      background: #00ff4122;
+      border-color: #00ff41;
+      color: #00ff41;
+    }
+
+    /* GAME MODE — Game over screen */
+    .game-over-screen {
+      text-align: center;
+      padding: 20px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .game-over-title {
+      font-size: 20px;
+      letter-spacing: 4px;
+      color: #00ff41;
+      text-shadow: 0 0 15px #00ff41;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .result-card {
+      background: #001100;
+      border: 1px solid #00ff4133;
+      border-radius: 6px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .result-card .label {
+      font-size: 10px;
+      color: #00ff4166;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .result-card .value {
+      font-size: 22px;
+      color: #7fff7f;
+      text-shadow: 0 0 8px #00ff41;
+    }
+
+    .streak-display {
+      font-size: 11px;
+      color: #00ff4166;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* =============================================
+       FLASH ANIMATIONS (correct / wrong)
+    ============================================= */
+    .flash-correct { animation: flashGreen 0.4s ease; }
+    .flash-wrong   { animation: flashRed   0.4s ease; }
+
+    @keyframes flashGreen {
+      0%   { background: #001100; }
+      50%  { background: #00ff4133; box-shadow: 0 0 30px #00ff41 inset; }
+      100% { background: #001100; }
+    }
+
+    @keyframes flashRed {
+      0%   { background: #001100; }
+      50%  { background: #ff000033; box-shadow: 0 0 30px #ff0000 inset; }
+      100% { background: #001100; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 480px) {
+      .table-grid       { grid-template-columns: 1fr; }
+      .question-text    { font-size: 22px; }
+      .header h1        { font-size: 16px; letter-spacing: 2px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="matrix-app">
+
+  <!-- ==============================
+       MATRIX RAIN CANVAS
+  ============================== -->
+  <canvas id="rain"></canvas>
+
+  <div class="content">
+
+    <!-- HEADER -->
+    <div class="header">
+      <h1>[ MATRIX MATH ]</h1>
+      <p>// Sistema de entrenamiento de tablas //</p>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('learn', this)">Aprender</button>
+      <button class="tab-btn"        onclick="switchTab('practice', this)">Práctica</button>
+      <button class="tab-btn"        onclick="switchTab('game', this)">Juego</button>
+    </div>
+
+    <!-- ==================================================
+         PANEL: LEARN
+    ================================================== -->
+    <div id="panel-learn" class="panel active">
+
+      <!-- Number selector -->
+      <div class="table-selector">
+        <button class="num-btn active" onclick="showTable(1, this)">1</button>
+        <button class="num-btn"        onclick="showTable(2, this)">2</button>
+        <button class="num-btn"        onclick="showTable(3, this)">3</button>
+        <button class="num-btn"        onclick="showTable(4, this)">4</button>
+        <button class="num-btn"        onclick="showTable(5, this)">5</button>
+        <button class="num-btn"        onclick="showTable(6, this)">6</button>
+        <button class="num-btn"        onclick="showTable(7, this)">7</button>
+        <button class="num-btn"        onclick="showTable(8, this)">8</button>
+        <button class="num-btn"        onclick="showTable(9, this)">9</button>
+        <button class="num-btn"        onclick="showTable(10, this)">10</button>
+        <button class="num-btn"        onclick="showTable(11, this)">11</button>
+        <button class="num-btn"        onclick="showTable(12, this)">12</button>
+      </div>
+
+      <!-- Table rows rendered by JS -->
+      <div class="table-grid" id="table-display"></div>
+    </div>
+
+    <!-- ==================================================
+         PANEL: PRACTICE
+    ================================================== -->
+    <div id="panel-practice" class="panel">
+
+      <!-- Live stats -->
+      <div class="stats-bar">
+        <div class="stat-pill">CORRECTAS<span id="p-correct">0</span></div>
+        <div class="stat-pill">INCORRECTAS<span id="p-wrong">0</span></div>
+        <div class="stat-pill">RACHA<span id="p-streak">0</span></div>
+      </div>
+
+      <!-- Question + input -->
+      <div class="question-box" id="q-box-practice">
+        <div class="question-text" id="practice-question">? × ? = ?</div>
+        <input
+          type="number"
+          class="answer-input"
+          id="practice-input"
+          placeholder="?"
+          onkeydown="practiceKey(event)"
+          min="0" max="999"
+        >
+      </div>
+
+      <!-- Feedback line -->
+      <div class="feedback" id="practice-feedback"></div>
+
+      <!-- Progress bar -->
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>PROGRESO</span>
+          <span id="p-prog-label">0 / 10</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="p-progress" style="width:0%"></div>
+        </div>
+      </div>
+
+      <button class="action-btn" onclick="checkPractice()">VERIFICAR [ ENTER ]</button>
+      <button class="action-btn" onclick="skipPractice()" style="margin-top:4px;opacity:0.6">SALTAR</button>
+    </div>
+
+    <!-- ==================================================
+         PANEL: GAME
+    ================================================== -->
+    <div id="panel-game" class="panel">
+
+      <!-- Setup screen -->
+      <div id="game-setup">
+        <div style="text-align:center;padding:8px 0 4px;font-size:11px;color:#00ff4177;letter-spacing:2px;">
+          DIFICULTAD INICIAL
+        </div>
+
+        <div id="difficulty-selector">
+          <button class="diff-btn active" onclick="setDiff(1, this)">
+            FÁCIL<br><span style="font-size:9px;opacity:0.7">1–5</span>
+          </button>
+          <button class="diff-btn" onclick="setDiff(2, this)">
+            MEDIO<br><span style="font-size:9px;opacity:0.7">1–10</span>
+          </button>
+          <button class="diff-btn" onclick="setDiff(3, this)">
+            DIFÍCIL<br><span style="font-size:9px;opacity:0.7">1–12</span>
+          </button>
+        </div>
+
+        <div style="text-align:center;margin:10px 0;font-size:11px;color:#00ff4155;letter-spacing:2px;">
+          — 60 SEGUNDOS — PUNTOS PROGRESIVOS —
+        </div>
+
+        <button class="action-btn" onclick="startGame()" style="font-size:14px;padding:14px;">
+          ▶ INICIAR SIMULACIÓN
+        </button>
+      </div>
+
+      <!-- Active gameplay -->
+      <div id="game-play" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div class="timer-num" id="timer-display">60</div>
+          <div style="text-align:right;">
+            <div class="score-big" id="score-display">0</div>
+            <div style="font-size:10px;color:#00ff4166;letter-spacing:2px;">PUNTOS</div>
+          </div>
+        </div>
+
+        <!-- Timer progress bar -->
+        <div class="timer-bar-wrap">
+          <div class="timer-bar" id="timer-bar" style="width:100%"></div>
+        </div>
+
+        <div class="difficulty-badge" id="diff-badge">NIVEL 1 — FÁCIL</div>
+
+        <!-- Game question + input -->
+        <div class="question-box" id="q-box-game">
+          <div class="question-text" id="game-question">?? × ?? = ?</div>
+          <input
+            type="number"
+            class="answer-input"
+            id="game-input"
+            placeholder="?"
+            onkeydown="gameKey(event)"
+            min="0" max="999"
+          >
+        </div>
+
+        <div class="feedback" id="game-feedback"></div>
+        <div class="streak-display" id="streak-display">RACHA: 0</div>
+
+        <button class="action-btn" onclick="checkGame()">VERIFICAR [ ENTER ]</button>
+        <button class="action-btn danger" onclick="endGame()" style="margin-top:6px;">ABANDONAR</button>
+      </div>
+
+      <!-- Game over screen -->
+      <div id="game-over" style="display:none;" class="game-over-screen">
+        <div class="game-over-title">[ SIMULACIÓN COMPLETADA ]</div>
+
+        <div class="result-grid">
+          <div class="result-card">
+            <div class="label">PUNTUACIÓN</div>
+            <div class="value" id="final-score">0</div>
+          </div>
+          <div class="result-card">
+            <div class="label">CORRECTAS</div>
+            <div class="value" id="final-correct">0</div>
+          </div>
+          <div class="result-card">
+            <div class="label">INCORRECTAS</div>
+            <div class="value" id="final-wrong">0</div>
+          </div>
+          <div class="result-card">
+            <div class="label">MEJOR RACHA</div>
+            <div class="value" id="final-streak">0</div>
+          </div>
+        </div>
+
+        <div id="grade-msg" style="font-size:13px;color:#00ff41;letter-spacing:2px;margin:10px 0;text-shadow:0 0 8px #00ff41;"></div>
+
+        <button class="action-btn" onclick="resetGame()" style="font-size:13px;">↺ NUEVA SIMULACIÓN</button>
+      </div>
+
+    </div><!-- /panel-game -->
+
+  </div><!-- /content -->
+</div><!-- /matrix-app -->
+
+<script>
+  /* ============================================================
+     MATRIX RAIN — Canvas animation of falling characters
+  ============================================================ */
+  (function () {
+    const canvas = document.getElementById('rain');
+    const ctx    = canvas.getContext('2d');
+    const chars  = '0123456789×+-=abcdefghijklmnopqrstuvwxyz∑∞√π';
+    let drops    = [];
+
+    function resize() {
+      canvas.width  = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      drops = Array.from(
+        { length: Math.floor(canvas.width / 14) },
+        () => Math.random() * -50
+      );
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    function draw() {
+      // Fade previous frame slightly — creates the trailing effect
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#00ff41';
+      ctx.font = '13px monospace';
+
+      drops.forEach((y, i) => {
+        const ch = chars[Math.floor(Math.random() * chars.length)];
+        ctx.globalAlpha = 0.6 + Math.random() * 0.4;
+        ctx.fillText(ch, i * 14, y * 14);
+        ctx.globalAlpha = 1;
+
+        // Reset drop to top with random probability once it leaves screen
+        if (y * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      });
+    }
+
+    setInterval(draw, 50);
+  })();
+
+
+  /* ============================================================
+     TAB SWITCHING
+  ============================================================ */
+  function switchTab(name, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+
+  /* ============================================================
+     LEARN MODE
+  ============================================================ */
+  function showTable(n, btn) {
+    // Highlight selected button
+    document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    // Build 12-row table with staggered entrance animation
+    const grid = document.getElementById('table-display');
+    grid.innerHTML = '';
+
+    for (let i = 1; i <= 12; i++) {
+      const row = document.createElement('div');
+      row.className = 'table-row';
+      row.style.animationDelay = (i * 0.04) + 's';
+      row.innerHTML = `
+        <span>${n} × ${i}</span>
+        <span>=</span>
+        <span class="result">${n * i}</span>
+      `;
+      grid.appendChild(row);
+    }
+  }
+
+  // Show table 1 on load
+  showTable(1, document.querySelector('.num-btn'));
+
+
+  /* ============================================================
+     PRACTICE MODE
+  ============================================================ */
+  let pCorrect = 0, pWrong = 0, pStreak = 0, pDone = 0;
+  const pTotal = 10;   // Questions per progress cycle
+  let currentPQ = null;
+
+  /** Generate a random multiplication question */
+  function genQuestion() {
+    const a = Math.ceil(Math.random() * 12);
+    const b = Math.ceil(Math.random() * 12);
+    return { a, b, ans: a * b };
+  }
+
+  /** Load a new question into the practice panel */
+  function loadPractice() {
+    currentPQ = genQuestion();
+    document.getElementById('practice-question').textContent = `${currentPQ.a} × ${currentPQ.b} = ?`;
+    document.getElementById('practice-input').value = '';
+    document.getElementById('practice-input').focus();
+    document.getElementById('practice-feedback').textContent = '';
+    document.getElementById('practice-feedback').className = 'feedback';
+  }
+
+  /** Validate the user's answer in practice mode */
+  function checkPractice() {
+    const val = parseInt(document.getElementById('practice-input').value);
+    const fb  = document.getElementById('practice-feedback');
+    const box = document.getElementById('q-box-practice');
+
+    if (isNaN(val)) {
+      fb.textContent = '>> INGRESA UN NÚMERO';
+      fb.className   = 'feedback';
+      return;
+    }
+
+    pDone++;
+
+    if (val === currentPQ.ans) {
+      pCorrect++; pStreak++;
+      fb.textContent = `✓ CORRECTO! ${currentPQ.a} × ${currentPQ.b} = ${currentPQ.ans}`;
+      fb.className   = 'feedback correct';
+      box.classList.add('flash-correct');
+      setTimeout(() => box.classList.remove('flash-correct'), 400);
+    } else {
+      pWrong++; pStreak = 0;
+      fb.textContent = `✗ INCORRECTO — Respuesta: ${currentPQ.ans}`;
+      fb.className   = 'feedback wrong';
+      box.classList.add('flash-wrong');
+      setTimeout(() => box.classList.remove('flash-wrong'), 400);
+    }
+
+    // Update stat pills
+    document.getElementById('p-correct').textContent = pCorrect;
+    document.getElementById('p-wrong').textContent   = pWrong;
+    document.getElementById('p-streak').textContent  = pStreak;
+
+    // Update progress bar
+    document.getElementById('p-prog-label').textContent = `${pDone} / ${pTotal}`;
+    document.getElementById('p-progress').style.width   = Math.min(100, (pDone / pTotal) * 100) + '%';
+
+    // Reset progress cycle after reaching target
+    if (pDone >= pTotal) {
+      pDone = 0;
+      document.getElementById('p-progress').style.width    = '0%';
+      document.getElementById('p-prog-label').textContent  = '0 / 10';
+    }
+
+    setTimeout(loadPractice, 1200);
+  }
+
+  function skipPractice()    { loadPractice(); }
+  function practiceKey(e)    { if (e.key === 'Enter') checkPractice(); }
+
+  loadPractice();
+
+
+  /* ============================================================
+     GAME MODE
+  ============================================================ */
+  let gameTimer   = null;
+  let timeLeft    = 60;
+  let gScore      = 0;
+  let gCorrect    = 0;
+  let gWrong      = 0;
+  let gStreak     = 0;
+  let gMaxStreak  = 0;
+  let gameDiff    = 1;    // 1 = easy, 2 = medium, 3 = hard (initial)
+  let gameLevel   = 1;    // Increases as player progresses
+  let correctInRow = 0;   // Track consecutive correct answers for level-up
+  let currentGQ   = null;
+
+  /** Set initial difficulty from setup screen */
+  function setDiff(d, btn) {
+    gameDiff = d;
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  /** Determine the max factor based on level + base difficulty */
+  function getRange() {
+    if (gameLevel <= 2) return gameDiff === 1 ? 5  : gameDiff === 2 ? 8  : 10;
+    if (gameLevel <= 4) return gameDiff === 1 ? 8  : gameDiff === 2 ? 10 : 12;
+    return 12;
+  }
+
+  /** Human-readable level label */
+  function getLevelLabel() {
+    const labels = ['FÁCIL', 'MEDIO', 'AVANZADO', 'EXPERTO', 'MAESTRO'];
+    return `NIVEL ${gameLevel} — ${labels[Math.min(gameLevel - 1, 4)]}`;
+  }
+
+  /** Generate a game question respecting current level range */
+  function genGameQ() {
+    const max = getRange();
+    const a   = Math.ceil(Math.random() * max);
+    const b   = Math.ceil(Math.random() * max);
+    return { a, b, ans: a * b };
+  }
+
+  /** Start the game: reset state, show play screen, begin timer */
+  function startGame() {
+    timeLeft     = 60;
+    gScore       = 0;
+    gCorrect     = 0;
+    gWrong       = 0;
+    gStreak      = 0;
+    gMaxStreak   = 0;
+    gameLevel    = 1;
+    correctInRow = 0;
+
+    document.getElementById('game-setup').style.display = 'none';
+    document.getElementById('game-over').style.display  = 'none';
+    document.getElementById('game-play').style.display  = 'block';
+
+    updateGameUI();
+    loadGameQ();
+    gameTimer = setInterval(tick, 1000);
+  }
+
+  /** Called every second by the interval */
+  function tick() {
+    timeLeft--;
+    document.getElementById('timer-display').textContent = timeLeft;
+
+    const pct = (timeLeft / 60) * 100;
+    const bar = document.getElementById('timer-bar');
+    bar.style.width = pct + '%';
+
+    // Change timer colour as time runs low
+    if      (timeLeft <= 10) bar.className = 'timer-bar danger';
+    else if (timeLeft <= 20) bar.className = 'timer-bar warning';
+    else                     bar.className = 'timer-bar';
+
+    if (timeLeft <= 0) { clearInterval(gameTimer); endGame(); }
+  }
+
+  /** Display a new game question */
+  function loadGameQ() {
+    currentGQ = genGameQ();
+    document.getElementById('game-question').textContent = `${currentGQ.a} × ${currentGQ.b} = ?`;
+    document.getElementById('game-input').value          = '';
+    document.getElementById('game-input').focus();
+    document.getElementById('game-feedback').textContent = '';
+    document.getElementById('diff-badge').textContent    = getLevelLabel();
+  }
+
+  /** Refresh score and streak display */
+  function updateGameUI() {
+    document.getElementById('score-display').textContent  = gScore;
+    document.getElementById('streak-display').textContent = `RACHA ACTUAL: ${gStreak}`;
+  }
+
+  /** Validate the user's answer in game mode */
+  function checkGame() {
+    const val = parseInt(document.getElementById('game-input').value);
+    const fb  = document.getElementById('game-feedback');
+    const box = document.getElementById('q-box-game');
+    if (isNaN(val)) return;
+
+    if (val === currentGQ.ans) {
+      gStreak++;
+      correctInRow++;
+      if (gStreak > gMaxStreak) gMaxStreak = gStreak;
+
+      // Streak bonus multiplier
+      const bonus = gStreak >= 5 ? 3 : gStreak >= 3 ? 2 : 1;
+      const pts   = 10 * gameLevel * bonus;
+      gScore   += pts;
+      gCorrect++;
+
+      fb.textContent = `✓ +${pts} pts${bonus > 1 ? ' ×' + bonus + ' RACHA!' : ''}`;
+      fb.className   = 'feedback correct';
+      box.classList.add('flash-correct');
+      setTimeout(() => box.classList.remove('flash-correct'), 300);
+
+      // Level up every 5 consecutive correct answers (max level 5)
+      if (correctInRow >= 5 && gameLevel < 5) {
+        gameLevel++;
+        correctInRow = 0;
+      }
+    } else {
+      gStreak      = 0;
+      correctInRow = 0;
+      gWrong++;
+
+      fb.textContent = `✗ Era: ${currentGQ.ans}`;
+      fb.className   = 'feedback wrong';
+      box.classList.add('flash-wrong');
+      setTimeout(() => box.classList.remove('flash-wrong'), 300);
+    }
+
+    updateGameUI();
+    setTimeout(loadGameQ, 700);
+  }
+
+  function gameKey(e) { if (e.key === 'Enter') checkGame(); }
+
+  /** End game: stop timer, compute rank, show game-over screen */
+  function endGame() {
+    if (gameTimer) clearInterval(gameTimer);
+
+    document.getElementById('game-play').style.display = 'none';
+    document.getElementById('game-over').style.display = 'block';
+
+    document.getElementById('final-score').textContent   = gScore;
+    document.getElementById('final-correct').textContent = gCorrect;
+    document.getElementById('final-wrong').textContent   = gWrong;
+    document.getElementById('final-streak').textContent  = gMaxStreak;
+
+    // Assign a grade based on score
+    const grade =
+      gScore >= 500 ? '[ AGENTE EXPERTO — RANGO S ]'       :
+      gScore >= 300 ? '[ AGENTE AVANZADO — RANGO A ]'      :
+      gScore >= 150 ? '[ AGENTE ENTRENADO — RANGO B ]'     :
+      gScore >= 50  ? '[ APRENDIZ — RANGO C ]'             :
+                      '[ INICIANDO PROTOCOLO DE ENTRENAMIENTO ]';
+
+    document.getElementById('grade-msg').textContent = grade;
+  }
+
+  /** Return to setup screen */
+  function resetGame() {
+    document.getElementById('game-over').style.display  = 'none';
+    document.getElementById('game-setup').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
